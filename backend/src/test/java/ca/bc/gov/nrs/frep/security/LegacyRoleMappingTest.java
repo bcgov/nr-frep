@@ -25,6 +25,9 @@ class LegacyRoleMappingTest {
     // FREP_ADMINISTRATOR. FREP_EDITOR (WebADE FREP_UPDATE) carried across unchanged.
     assertEquals("FREP_ADMINISTRATOR", RoleConstants.SYS_ADMIN_AUTHORITY);
     assertEquals("FREP_EDITOR", RoleConstants.UPDATE_AUTHORITY);
+    // Has no legacy WebADE equivalent: added for Master List administration, which FREP_ADMINISTRATOR
+    // no longer holds.
+    assertEquals("FREP_MASTER_LIST_ADMIN", RoleConstants.MASTER_LIST_ADMIN_AUTHORITY);
   }
 
   @Test

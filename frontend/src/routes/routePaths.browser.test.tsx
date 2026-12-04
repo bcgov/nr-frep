@@ -19,9 +19,72 @@ describe('routePaths', () => {
     expect(entries.some((e) => e.id === 'Generate Master List')).toBe(false);
   });
 
-  it('getMenuEntries exposes Generate Master List to sys-admins', () => {
-    const entries = routePaths.getMenuEntries(['FREP_ADMINISTRATOR']);
-    expect(entries.some((e) => e.id === 'Generate Master List')).toBe(true);
+  it('getMenuEntries exposes Generate Master List to FREP_MASTER_LIST_ADMIN only', () => {
+    expect(
+      routePaths
+        .getMenuEntries(['FREP_MASTER_LIST_ADMIN'])
+        .some((e) => e.id === 'Generate Master List'),
+    ).toBe(true);
+    // Administrators were taken off the Master List.
+    expect(
+      routePaths
+        .getMenuEntries(['FREP_ADMINISTRATOR'])
+        .some((e) => e.id === 'Generate Master List'),
+    ).toBe(false);
+  });
+
+  it('getMenuEntries gives a Master List-only user the Master List and Random List only', () => {
+    const ids = routePaths.getMenuEntries(['FREP_MASTER_LIST_ADMIN']).map((e) => e.id);
+    expect(ids).toEqual(['Dashboard', 'District Random List', 'Generate Master List']);
+  });
+
+  it('keeps /offline reachable while hiding its menu entry from a Master List-only user', () => {
+    const offline = routePaths.PROTECTED_ROUTES.find((r) => r.path === '/offline');
+    // No route gate: it serves copies already on the device, so it must never bounce anyone.
+    expect(offline?.roles).toBeUndefined();
+    expect(routePaths.getMenuEntries(['FREP_EDITOR']).map((e) => e.id)).toContain(
+      'Offline Checklists',
+    );
+  });
+
+  it('getMenuEntries keeps the site screens for every site role', () => {
+    for (const role of ['FREP_ADMINISTRATOR', 'FREP_EDITOR', 'FREP_CHR_EDITOR']) {
+      const ids = routePaths.getMenuEntries([role]).map((e) => e.id);
+      expect(ids, role).toContain('Offline Checklists');
+      expect(ids, role).toEqual(
+        expect.arrayContaining([
+          'District Random List',
+          'Accepted Sites',
+          'Checklist Search',
+          'Exports',
+        ]),
+      );
+    }
+  });
+
+  it('gates every site page route, not just its menu entry', () => {
+    // A direct link to a site page must bounce a Master List-only user, not render a page of 403s.
+    const byPath = new Map(routePaths.PROTECTED_ROUTES.map((r) => [r.path, r]));
+    expect(byPath.get('/random-list')?.roles).toEqual([
+      'FREP_ADMINISTRATOR',
+      'FREP_EDITOR',
+      'FREP_CHR_EDITOR',
+      'FREP_MASTER_LIST_ADMIN',
+    ]);
+    for (const path of [
+      '/accepted-sites',
+      '/add-target-site',
+      '/site-detail/new',
+      '/site-detail/:id',
+      '/search/checklists',
+      '/exports',
+    ]) {
+      expect(byPath.get(path)?.roles, path).toEqual([
+        'FREP_ADMINISTRATOR',
+        'FREP_EDITOR',
+        'FREP_CHR_EDITOR',
+      ]);
+    }
   });
 
   it('getPublicRoutes returns the unauthenticated route set', () => {

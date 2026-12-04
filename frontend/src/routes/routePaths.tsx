@@ -49,7 +49,7 @@ import SiteDetailPage from '@/pages/SiteDetail';
 
 import ProtectedRoute from './ProtectedRoute';
 
-import type { ROLE_TYPE } from '@/context/auth/types';
+import { SITE_ROLES, type ROLE_TYPE } from '@/context/auth/types';
 
 export type RouteDescription = {
   id: string;
@@ -59,6 +59,12 @@ export type RouteDescription = {
   isSideMenu: boolean;
   children?: RouteDescription[];
   roles?: ROLE_TYPE[];
+  /**
+   * Limits who sees the sidebar entry without gating the route itself. Use it when the page must
+   * stay reachable (e.g. /offline, which serves copies already on the device) but is pointless for
+   * some roles. Ignored when `roles` is set.
+   */
+  menuRoles?: ROLE_TYPE[];
 } & RouteObject;
 
 export type MenuItem = Pick<RouteDescription, 'id' | 'path' | 'icon'> & {
@@ -139,6 +145,9 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
+    // Plus the Master List admin, read-only, to check the list they generated. The backend admits
+    // them too (FrepAuthorities.RANDOM_LIST_VIEW); the page drops its Site Details links for them.
+    roles: [...SITE_ROLES, 'FREP_MASTER_LIST_ADMIN'],
   },
   {
     path: '/accepted-sites',
@@ -150,6 +159,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
+    roles: SITE_ROLES,
   },
   {
     // "Add target site" opening search, reached from Accepted Sites (?orgUnit=&orgUnitName=&year=).
@@ -162,6 +172,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: false,
+    roles: SITE_ROLES,
   },
   {
     // "Add Target Site" create flow: ?openingId=&orgUnit=&year=. Static segment wins over :id.
@@ -174,6 +185,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: false,
+    roles: SITE_ROLES,
   },
   {
     path: '/site-detail/:id',
@@ -185,6 +197,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: false,
+    roles: SITE_ROLES,
   },
   {
     path: '/protocol-checklists/slr/:id',
@@ -228,6 +241,9 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
+    // Menu only, for the reason above. A Master List-only user can't take anything offline, so the
+    // entry would only ever show an empty list.
+    menuRoles: SITE_ROLES,
   },
   {
     // Superseded by /offline. Kept as redirects: both are bookmarkable, and the PWA shell caches
@@ -253,6 +269,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
+    roles: SITE_ROLES,
   },
   {
     path: '/exports',
@@ -264,6 +281,7 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
+    roles: SITE_ROLES,
   },
   {
     path: '/admin/master-list',
@@ -275,7 +293,9 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
       </Layout>
     ),
     isSideMenu: true,
-    roles: ['FREP_ADMINISTRATOR'],
+    // FREP_MASTER_LIST_ADMIN only. FREP_ADMINISTRATOR was taken off the Master List; the backend
+    // (FrepAuthorities.MASTER_LIST_ADMIN) refuses it too.
+    roles: ['FREP_MASTER_LIST_ADMIN'],
   },
   {
     path: '/unauthorized',
@@ -304,7 +324,10 @@ export const PROTECTED_ROUTES: RouteDescription[] = [
 /** Returns sidebar menu items the user is allowed to see based on their roles. */
 export const getMenuEntries = (roles: string[]): MenuItem[] => {
   return PROTECTED_ROUTES.filter((route) => route.isSideMenu)
-    .filter((route) => !route.roles || route.roles.some((r) => roles.includes(r)))
+    .filter((route) => {
+      const allowed = route.roles ?? route.menuRoles;
+      return !allowed || allowed.some((r) => roles.includes(r));
+    })
     .map(({ id, path, icon }) => ({ id, path, icon }));
 };
 

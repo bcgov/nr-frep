@@ -14,6 +14,13 @@ export type AuthorizationInfo = {
   isSysAdmin: boolean;
   /** `true` when the user holds the `FREP_EDITOR` role. */
   isUpdate: boolean;
+  /**
+   * `true` when the user holds `FREP_MASTER_LIST_ADMIN`, the only role that may view, generate,
+   * comment on or delete the Master List. `FREP_ADMINISTRATOR` does not imply it.
+   */
+  isMasterListAdmin: boolean;
+  /** `true` when the user may open the site and checklist screens (any role but Master List admin). */
+  canUseSiteScreens: boolean;
   /** `true` when the user has at least one recognized FREP role. */
   hasAnyRole: boolean;
   /** `true` when the user can perform write operations (sys-admin or update). */
@@ -68,6 +75,7 @@ export const useAuthorization = (): AuthorizationInfo => {
     const roles = user?.roles ?? [];
     const isSysAdmin = roles.includes('FREP_ADMINISTRATOR');
     const isUpdate = roles.includes('FREP_EDITOR');
+    const isMasterListAdmin = roles.includes('FREP_MASTER_LIST_ADMIN');
     // Per-district CHR access: the FREP_CHR_EDITOR privilege value is the list of district codes.
     const chrDistricts = user?.privileges?.FREP_CHR_EDITOR ?? [];
     const canAnyChr = isSysAdmin || chrDistricts.length > 0;
@@ -77,7 +85,8 @@ export const useAuthorization = (): AuthorizationInfo => {
     // A CHR-district-only user holds no base role, so include CHR access here — otherwise they'd be
     // treated as having no role and routed away from the app. FREP_VIEW_ONLY used to count here
     // too; it has been retired, so holding only that group no longer admits anyone.
-    const hasAnyRole = isSysAdmin || isUpdate || canAnyChr;
+    const canUseSiteScreens = isSysAdmin || isUpdate || canAnyChr;
+    const hasAnyRole = canUseSiteScreens || isMasterListAdmin;
 
     const canEdit = isSysAdmin || isUpdate;
     const canCreate = canEdit;
@@ -90,6 +99,8 @@ export const useAuthorization = (): AuthorizationInfo => {
     return {
       isSysAdmin,
       isUpdate,
+      isMasterListAdmin,
+      canUseSiteScreens,
       hasAnyRole,
       canEdit,
       canCreate,

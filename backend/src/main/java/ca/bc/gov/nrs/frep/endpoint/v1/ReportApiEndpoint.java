@@ -37,10 +37,11 @@ public interface ReportApiEndpoint {
   /**
    * FREP100 District Random List CSV export (legacy "Export to Excel").
    *
-   * <p>Same gate as the screen it exports ({@code GET /api/v1/random-list}) — the widest role check
-   * FREP has, which keeps every usable role in and a role-less caller out. Not a district scope.
+   * <p>Same gate as the screen it exports ({@code GET /api/v1/random-list},
+   * {@link FrepAuthorities#RANDOM_LIST_VIEW}), which keeps every usable role in, the Master List
+   * admin included, and a role-less caller out. Not a district scope.
    */
-  @PreAuthorize(FrepAuthorities.SITE_EDIT)
+  @PreAuthorize(FrepAuthorities.RANDOM_LIST_VIEW)
   @GetMapping("/random-list/csv")
   ResponseEntity<byte[]> exportRandomListCsv(
       @RequestParam("effectiveYear") String effectiveYear,

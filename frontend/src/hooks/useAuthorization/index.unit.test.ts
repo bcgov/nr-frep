@@ -170,6 +170,33 @@ describe('useAuthorization — protocol + district scope', () => {
     expect(result.current.canCreate).toBe(false); // Add Target Site stays editor-only
   });
 
+  it('FREP_MASTER_LIST_ADMIN admits the user to the Master List and nothing else', () => {
+    withRoles(['FREP_MASTER_LIST_ADMIN']);
+
+    const { result } = renderHook(() => useAuthorization());
+
+    expect(result.current).toMatchObject({
+      isMasterListAdmin: true,
+      // Without this the user would be routed to /unauthorized despite holding a FREP role.
+      hasAnyRole: true,
+      canUseSiteScreens: false,
+      isSysAdmin: false,
+      canEdit: false,
+      canEditSite: false,
+      canAnyChr: false,
+      canPerformSysAdminActions: false,
+    });
+  });
+
+  it('FREP_ADMINISTRATOR is not a Master List admin', () => {
+    withRoles(['FREP_ADMINISTRATOR']);
+
+    const { result } = renderHook(() => useAuthorization());
+
+    expect(result.current.isMasterListAdmin).toBe(false);
+    expect(result.current.canUseSiteScreens).toBe(true);
+  });
+
   it.each([
     ['FREP_EDITOR', true],
     ['FREP_ADMINISTRATOR', true],

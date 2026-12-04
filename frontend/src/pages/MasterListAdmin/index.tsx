@@ -22,9 +22,8 @@ import {
 import { useEffect, useState, type FC } from 'react';
 
 import ActionButton from '@/components/core/ActionButton';
-import FormLock from '@/components/core/FormLock';
-
 import FieldWithCounter from '@/components/core/FieldWithCounter';
+import FormLock from '@/components/core/FormLock';
 import { requiredLabel } from '@/utils/requiredLabel';
 
 import type { MasterListYear } from '@/types/configuration';
@@ -34,6 +33,7 @@ import { useConfirm } from '@/context/confirm/useConfirm';
 import { useNotification } from '@/context/notification/useNotification';
 import API from '@/services/APIs';
 import { apiErrorMessage } from '@/utils/apiError';
+import { isGenerationOpen } from '@/utils/masterListGeneration';
 import { byteLength, overLimitError } from '@/utils/textLimits';
 
 import './masterListAdmin.scss';
@@ -317,6 +317,7 @@ const MasterListAdminPage: FC = () => {
   const evalInd = criteria?.resourceEvaluationInd ?? '';
   const hasList = evalInd !== '';
   const locked = evalInd === 'Y';
+  const generationOpen = isGenerationOpen(effectiveYear);
 
   return (
     <Grid fullWidth className="default-grid master-list-admin-grid">
@@ -336,6 +337,16 @@ const MasterListAdminPage: FC = () => {
               kind="info"
               title="Year locked"
               subtitle="Resource evaluations are under way for this year — the list is locked, so it can't be (re-)generated or deleted."
+              hideCloseButton
+              lowContrast
+            />
+          )}
+          {!loading && criteria && !hasList && !generationOpen && (
+            <InlineNotification
+              className="master-list-admin__lock-note"
+              kind="info"
+              title="Not yet available"
+              subtitle={`The ${years.find((y) => y.effectiveYear === effectiveYear)?.label ?? effectiveYear} master list can be generated from January 1, ${effectiveYear}.`}
               hideCloseButton
               lowContrast
             />
@@ -460,7 +471,9 @@ const MasterListAdminPage: FC = () => {
                     busy={running === 'generate'}
                     busyLabel="Generating…"
                     onClick={() => void handleGenerate()}
-                    disabled={generating || hasList || Boolean(commentsLimitError)}
+                    disabled={
+                      generating || hasList || !generationOpen || Boolean(commentsLimitError)
+                    }
                   >
                     Generate master list
                   </ActionButton>

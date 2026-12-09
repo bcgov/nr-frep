@@ -66,7 +66,10 @@ describe('MasterListAdminPage actions', () => {
     expect(api.saveComments).toHaveBeenCalledWith('2024', 'note');
   });
 
-  it('locks generate and delete once evaluations are under way (ind = Y)', async () => {
+  // Carbon's danger--tertiary button injects a visually-hidden "danger" span, so the Delete
+  // button's accessible name is "dangerDelete list" — match it with a regex.
+
+  it('once evaluations are under way (ind = Y), only save comments is shown', async () => {
     config.getNewMasterListYears.mockResolvedValue([
       { effectiveYear: '2024', label: '2024/2025', current: true },
     ]);
@@ -74,16 +77,31 @@ describe('MasterListAdminPage actions', () => {
 
     render(<MasterListAdminPage />);
 
-    // Carbon's danger--tertiary button injects a visually-hidden "danger" span, so the Delete
-    // button's accessible name is "dangerDelete list" — match it with a regex.
-    expect(await screen.findByRole('button', { name: 'Generate master list' })).toHaveProperty(
+    expect(await screen.findByRole('button', { name: 'Save comments' })).toHaveProperty(
       'disabled',
-      true,
+      false,
     );
-    expect(screen.getByRole('button', { name: /Delete list/ })).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('button', { name: 'Generate master list' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Delete list/ })).toBeNull();
   });
 
-  it('with no list (ind = empty), only generate is enabled', async () => {
+  it('with a generated list (ind = N), shows save comments and delete but not generate', async () => {
+    config.getNewMasterListYears.mockResolvedValue([
+      { effectiveYear: '2024', label: '2024/2025', current: true },
+    ]);
+    api.getMasterList.mockResolvedValue({ ...criteria(true), resourceEvaluationInd: 'N' });
+
+    render(<MasterListAdminPage />);
+
+    expect(await screen.findByRole('button', { name: 'Save comments' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.getByRole('button', { name: /Delete list/ })).toHaveProperty('disabled', false);
+    expect(screen.queryByRole('button', { name: 'Generate master list' })).toBeNull();
+  });
+
+  it('with no list (ind = empty), only generate is shown', async () => {
     config.getNewMasterListYears.mockResolvedValue([
       { effectiveYear: '2024', label: '2024/2025', current: true },
     ]);
@@ -95,8 +113,8 @@ describe('MasterListAdminPage actions', () => {
       'disabled',
       false,
     );
-    expect(screen.getByRole('button', { name: 'Save comments' })).toHaveProperty('disabled', true);
-    expect(screen.queryByRole('button', { name: 'Delete list' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save comments' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Delete list/ })).toBeNull();
   });
 
   it('criteria inputs are editable with no list (ind = empty)', async () => {
@@ -220,7 +238,7 @@ describe('MasterListAdminPage actions', () => {
     expect((screen.getByLabelText('Master list year') as HTMLSelectElement).value).toBe('2026');
   });
 
-  it('disables generate for a year that has not started yet', async () => {
+  it('shows no actions for a year that has not started yet', async () => {
     // A year far enough ahead that the test never goes stale; the date boundary itself is
     // covered in utils/masterListGeneration.unit.test.ts.
     config.getNewMasterListYears.mockResolvedValue([
@@ -234,12 +252,11 @@ describe('MasterListAdminPage actions', () => {
 
     render(<MasterListAdminPage />);
 
-    expect(await screen.findByRole('button', { name: 'Generate master list' })).toHaveProperty(
-      'disabled',
-      true,
-    );
     expect(
-      screen.getByText('The 2999/3000 master list can be generated from January 1, 2999.'),
+      await screen.findByText('The 2999/3000 master list can be generated from January 1, 2999.'),
     ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Generate master list' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save comments' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Delete list/ })).toBeNull();
   });
 });

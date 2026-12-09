@@ -311,13 +311,20 @@ const MasterListAdminPage: FC = () => {
     );
   };
 
-  // Legacy FREP700 button-gating (Frep700ButtonManager), keyed on resource_evaluation_ind:
-  //  Generate enabled only when no list ('');  Delete locked once evaluations exist ('Y');
-  //  Save comments only meaningful once a list exists.
+  // Legacy FREP700 button rules (Frep700ButtonManager), keyed on resource_evaluation_ind, plus the
+  // January 1 generation window. An action is only rendered when it is available for this year;
+  // the year's state is explained by the notifications above, not by a row of dead buttons.
+  //  Generate: no list yet ('') and the year has started.
+  //  Save comments: a list exists ('N' or 'Y').
+  //  Delete: a list exists and evaluations have not started ('N').
+  // `disabled` below covers only transient states (a request in flight, an over-limit comment).
   const evalInd = criteria?.resourceEvaluationInd ?? '';
   const hasList = evalInd !== '';
   const locked = evalInd === 'Y';
   const generationOpen = isGenerationOpen(effectiveYear);
+  const canGenerate = !hasList && generationOpen;
+  const canSaveComments = hasList;
+  const canDelete = hasList && !locked;
 
   return (
     <Grid fullWidth className="default-grid master-list-admin-grid">
@@ -466,37 +473,41 @@ const MasterListAdminPage: FC = () => {
                     />
                   </FieldWithCounter>
                 </div>
-                <div className="master-list-admin__actions">
-                  <ActionButton
-                    busy={running === 'generate'}
-                    busyLabel="Generating…"
-                    onClick={() => void handleGenerate()}
-                    disabled={
-                      generating || hasList || !generationOpen || Boolean(commentsLimitError)
-                    }
-                  >
-                    Generate master list
-                  </ActionButton>
-                  <ActionButton
-                    kind="tertiary"
-                    busy={running === 'comments'}
-                    onClick={() => void handleSaveComments()}
-                    disabled={generating || !hasList || Boolean(commentsLimitError)}
-                  >
-                    Save comments
-                  </ActionButton>
-                  {hasList && (
-                    <ActionButton
-                      kind="danger--tertiary"
-                      busy={running === 'delete'}
-                      busyLabel="Deleting…"
-                      onClick={() => void handleDelete()}
-                      disabled={generating || locked}
-                    >
-                      Delete list
-                    </ActionButton>
-                  )}
-                </div>
+                {(canGenerate || canSaveComments || canDelete) && (
+                  <div className="master-list-admin__actions">
+                    {canGenerate && (
+                      <ActionButton
+                        busy={running === 'generate'}
+                        busyLabel="Generating…"
+                        onClick={() => void handleGenerate()}
+                        disabled={generating || Boolean(commentsLimitError)}
+                      >
+                        Generate master list
+                      </ActionButton>
+                    )}
+                    {canSaveComments && (
+                      <ActionButton
+                        kind="tertiary"
+                        busy={running === 'comments'}
+                        onClick={() => void handleSaveComments()}
+                        disabled={generating || Boolean(commentsLimitError)}
+                      >
+                        Save comments
+                      </ActionButton>
+                    )}
+                    {canDelete && (
+                      <ActionButton
+                        kind="danger--tertiary"
+                        busy={running === 'delete'}
+                        busyLabel="Deleting…"
+                        onClick={() => void handleDelete()}
+                        disabled={generating}
+                      >
+                        Delete list
+                      </ActionButton>
+                    )}
+                  </div>
+                )}
               </FormLock>
             </>
           )}

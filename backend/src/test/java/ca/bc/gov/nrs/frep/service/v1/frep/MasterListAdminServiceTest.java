@@ -18,6 +18,7 @@ import ca.bc.gov.nrs.frep.repository.v1.bean.MasterListCriteriaData;
 import ca.bc.gov.nrs.frep.repository.v1.bean.MasterListGenerationRow;
 import ca.bc.gov.nrs.frep.repository.v1.MasterListRepository;
 import ca.bc.gov.nrs.frep.security.LoggedUserHelper;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -209,5 +210,21 @@ class MasterListAdminServiceTest {
     service.deleteList("2025");
 
     verify(masterListRepository).deleteList("2025");
+  }
+
+  @Test
+  void generationWindowOpensOnJanuaryFirstOfTheEffectiveYear() {
+    assertThrows(InvalidPayloadException.class,
+        () -> MasterListAdminService.validateGenerationWindow("2027", LocalDate.of(2026, 12, 31)));
+    assertThrows(InvalidPayloadException.class,
+        () -> MasterListAdminService.validateGenerationWindow("2027", LocalDate.of(2026, 12, 3)));
+    MasterListAdminService.validateGenerationWindow("2027", LocalDate.of(2027, 1, 1));
+    MasterListAdminService.validateGenerationWindow("2026", LocalDate.of(2026, 12, 31));
+  }
+
+  @Test
+  void generationWindowRejectsNonNumericYear() {
+    assertThrows(InvalidPayloadException.class,
+        () -> MasterListAdminService.validateGenerationWindow("abcd", LocalDate.of(2027, 1, 1)));
   }
 }

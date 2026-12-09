@@ -21,22 +21,28 @@ route set is active for a given auth state).
 |---|---|---|---|
 | `/` | Landing (public) | — | none |
 | `/dashboard` | Dashboard | ✓ | any FREP role |
-| `/random-list` | Random List | ✓ | any |
-| `/accepted-sites` | Accepted Sites | ✓ | any |
-| `/add-target-site` | Add Target Site (opening search) | — | any |
-| `/site-detail/new` | Site Detail (create) | — | any |
-| `/site-detail/:id` | Site Detail | — | any |
+| `/random-list` | Random List | ✓ | site role¹ or `FREP_MASTER_LIST_ADMIN` |
+| `/accepted-sites` | Accepted Sites | ✓ | site role¹ |
+| `/add-target-site` | Add Target Site (opening search) | — | site role¹ |
+| `/site-detail/new` | Site Detail (create) | — | site role¹ |
+| `/site-detail/:id` | Site Detail | — | site role¹ |
 | `/protocol-checklists/slr/:id` | Biodiversity (SLB/SLR) checklist | — | any |
 | `/protocol-checklists/chr/:id` | CHR checklist | — | any |
 | `/offline` | Offline checklists — CHR + SLR copies held in IndexedDB | ✓ | any |
-| `/search/checklists` | Checklist Search | ✓ | any |
-| `/reports` | Reports | ✓ | any |
-| `/admin/master-list` | Master List Admin | ✓ | **`FREP_ADMINISTRATOR`** |
+| `/search/checklists` | Checklist Search | ✓ | site role¹ |
+| `/reports` | Reports | ✓ | site role¹ |
+| `/admin/master-list` | Master List Admin | ✓ | **`FREP_MASTER_LIST_ADMIN`** |
 | `/unauthorized` | Role error | — | — |
 | `*` | Not Found | — | — |
 
-The sidebar is built from routes flagged as menu entries, then filtered by role — so only
-`/admin/master-list` is hidden from non-admins. All other protected routes require *any* FREP role.
+¹ A **site role** is `FREP_ADMINISTRATOR`, `FREP_EDITOR` or any CHR district editor: every role except
+`FREP_MASTER_LIST_ADMIN`, which opens only the Dashboard, `/admin/master-list` and a read-only
+`/random-list` (no links into Site Details).
+
+The sidebar is built from routes flagged as menu entries, then filtered by role. `/admin/master-list`
+is shown only to `FREP_MASTER_LIST_ADMIN` (administrators no longer see it), and the site screens are
+hidden from a user whose only role is `FREP_MASTER_LIST_ADMIN`. So is `/offline`, through `menuRoles`:
+the route itself stays ungated because it serves copies already on the device.
 
 ## Navigation flow
 
@@ -53,7 +59,7 @@ flowchart TD
         as["/accepted-sites"]
         cs["/search/checklists"]
         rep["/reports"]
-        adm["/admin/master-list<br/>(FREP_ADMINISTRATOR)"]
+        adm["/admin/master-list<br/>(FREP_MASTER_LIST_ADMIN)"]
     end
 
     dash --> rl

@@ -20,12 +20,12 @@ public interface RandomListApiEndpoint {
   /**
    * The district random list — the year's sampling frame of selected openings.
    *
-   * <p>{@link FrepAuthorities#SITE_EDIT} because it is the widest gate FREP has
-   * ({@code canEdit() || canAnyChr()}), so every role that can use the app keeps access while a
-   * caller holding no FREP role is turned away. It is <em>not</em> a district scope: the response
-   * still spans every district, and {@code orgUnit} is optional.
+   * <p>{@link FrepAuthorities#RANDOM_LIST_VIEW}: the widest gate FREP has
+   * ({@code canEdit() || canAnyChr()}) plus the Master List admin, so every role that can use the
+   * app keeps access while a caller holding no FREP role is turned away. It is <em>not</em> a
+   * district scope: the response still spans every district, and {@code orgUnit} is optional.
    */
-  @PreAuthorize(FrepAuthorities.SITE_EDIT)
+  @PreAuthorize(FrepAuthorities.RANDOM_LIST_VIEW)
   @GetMapping("/random-list")
   ResponseEntity<RandomListResponse> getRandomList(
       @RequestParam String effectiveYear,

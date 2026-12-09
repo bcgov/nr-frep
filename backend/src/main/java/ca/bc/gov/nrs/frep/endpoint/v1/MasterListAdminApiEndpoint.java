@@ -15,27 +15,28 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * HTTP contract for the FREP700 Master List admin endpoints. Implemented by
  * {@link ca.bc.gov.nrs.frep.controller.v1.MasterListAdminApiController}. Every operation — including
- * the read — is {@code FREP_ADMINISTRATOR} only ({@link FrepAuthorities#ADMIN}).
+ * the read — is {@code FREP_MASTER_LIST_ADMIN} only ({@link FrepAuthorities#MASTER_LIST_ADMIN}).
+ * {@code FREP_ADMINISTRATOR} is not admitted.
  */
 @RequestMapping("/api/v1/admin/master-list")
 public interface MasterListAdminApiEndpoint {
 
-  @PreAuthorize(FrepAuthorities.ADMIN)
+  @PreAuthorize(FrepAuthorities.MASTER_LIST_ADMIN)
   @GetMapping
   ResponseEntity<MasterListAdminResponse> getMasterListCriteria(
       @RequestParam String effectiveYear);
 
-  @PreAuthorize(FrepAuthorities.ADMIN)
+  @PreAuthorize(FrepAuthorities.MASTER_LIST_ADMIN)
   @PostMapping("/generate")
   ResponseEntity<MasterListAdminResponse> generateMasterList(
       @RequestBody GenerateMasterListRequest request);
 
-  @PreAuthorize(FrepAuthorities.ADMIN)
+  @PreAuthorize(FrepAuthorities.MASTER_LIST_ADMIN)
   @PostMapping("/comments")
   ResponseEntity<MasterListAdminResponse> saveComments(
       @RequestBody GenerateMasterListRequest request);
 
-  @PreAuthorize(FrepAuthorities.ADMIN)
+  @PreAuthorize(FrepAuthorities.MASTER_LIST_ADMIN)
   @DeleteMapping
   ResponseEntity<MasterListAdminResponse> deleteMasterList(
       @RequestParam String effectiveYear);

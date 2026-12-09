@@ -30,6 +30,7 @@ import type { RandomListSite, RandomListSummary } from '@/types/randomList';
 
 import { useAuth } from '@/context/auth/useAuth';
 import { useNotification } from '@/context/notification/useNotification';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import { randomListCsvFilename } from '@/pages/RandomList/randomListCsvFilename';
 import API from '@/services/APIs';
 import { requestRandomListCsv, triggerBrowserDownload } from '@/services/reports';
@@ -86,6 +87,8 @@ function toTableRows(sites: RandomListSite[]) {
 const RandomListPage: FC = () => {
   const { display } = useNotification();
   const { user } = useAuth();
+  // A Master List admin with no site role may read this list but not open Site Details.
+  const { canUseSiteScreens } = useAuthorization();
 
   const [masterListYears, setMasterListYears] = useState<MasterListYear[]>([]);
   const [orgUnits, setOrgUnits] = useState<OrgUnit[]>([]);
@@ -212,7 +215,11 @@ const RandomListPage: FC = () => {
     if (cell.info.header === 'openingId' && meta) {
       return (
         <TableCell key={cell.id}>
-          <RouterLink to={`/site-detail/${meta.id}`}>{cell.value}</RouterLink>
+          {canUseSiteScreens ? (
+            <RouterLink to={`/site-detail/${meta.id}`}>{cell.value}</RouterLink>
+          ) : (
+            cell.value
+          )}
         </TableCell>
       );
     }

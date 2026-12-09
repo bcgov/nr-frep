@@ -20,9 +20,16 @@ public final class FrepAuthorities {
   public static final String CONTENT_EDIT = "hasAnyAuthority('FREP_ADMINISTRATOR','FREP_EDITOR')";
 
   /**
-   * Sys-admin-only actions (FREP700 master-list administration, checklist activation): {@code FREP_ADMINISTRATOR}.
+   * Sys-admin-only actions (checklist activation): {@code FREP_ADMINISTRATOR}. Master List
+   * administration moved to {@link #MASTER_LIST_ADMIN}; this constant no longer covers it.
    */
   public static final String ADMIN = "hasAuthority('FREP_ADMINISTRATOR')";
+
+  /**
+   * FREP700 Master List administration (view criteria, generate, comments, delete):
+   * {@code FREP_MASTER_LIST_ADMIN} only. {@code FREP_ADMINISTRATOR} is deliberately excluded.
+   */
+  public static final String MASTER_LIST_ADMIN = "hasAuthority('FREP_MASTER_LIST_ADMIN')";
 
   /**
    * Coarse "may this caller touch CHR at all" gate: {@code FREP_ADMINISTRATOR} or any per-district CHR editor
@@ -52,4 +59,12 @@ public final class FrepAuthorities {
    * remains {@link #CONTENT_EDIT}.
    */
   public static final String SITE_EDIT = "@auth.canEditSite()";
+
+  /**
+   * District Random List read and CSV export (FREP100): everyone {@link #SITE_EDIT} admits, plus
+   * {@code FREP_MASTER_LIST_ADMIN}, who checks the list they generated. Read-only: the Master List
+   * admin still can't open Site Details or anything else behind {@link #SITE_EDIT}.
+   */
+  public static final String RANDOM_LIST_VIEW =
+      "@auth.canEditSite() or hasAuthority('FREP_MASTER_LIST_ADMIN')";
 }

@@ -28,6 +28,13 @@ public class RoleConstants {
    */
   public static final String SYS_ADMIN_AUTHORITY = "FREP_ADMINISTRATOR";
 
+  /**
+   * CSS role for FREP700 Master List administration (view criteria, generate, comments, delete).
+   * The only role that reaches those endpoints: {@link #SYS_ADMIN_AUTHORITY} no longer does. It
+   * grants nothing else, so a user holding only this role sees just the Master List screen.
+   */
+  public static final String MASTER_LIST_ADMIN_AUTHORITY = "FREP_MASTER_LIST_ADMIN";
+
   /** CSS role for create, edit, and submit workflows (legacy WebADE: FREP_UPDATE). */
   public static final String UPDATE_AUTHORITY = "FREP_EDITOR";
 

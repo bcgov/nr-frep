@@ -97,6 +97,18 @@ describe('parseToken', () => {
     expect(user?.roles).toEqual(['FREP_CHR_EDITOR']);
     expect(user?.privileges.FREP_CHR_EDITOR).toEqual(['DCC', 'DCK']); // de-duped + sorted
   });
+
+  it('keeps FREP_MASTER_LIST_ADMIN as a global role', () => {
+    // Dropped here, a Master List-only user would have no roles and land on /unauthorized.
+    const user = parseToken({
+      identity_provider: 'azureidir',
+      idir_username: 'JSMITH',
+      client_roles: ['FREP_MASTER_LIST_ADMIN'],
+    });
+
+    expect(user?.roles).toEqual(['FREP_MASTER_LIST_ADMIN']);
+    expect(user?.privileges.FREP_MASTER_LIST_ADMIN).toBeNull();
+  });
 });
 
 describe('normalizeProvider — the azureidir trap', () => {

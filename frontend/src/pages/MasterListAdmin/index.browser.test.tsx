@@ -219,4 +219,27 @@ describe('MasterListAdminPage actions', () => {
     // …but the screen still defaults to the current active year.
     expect((screen.getByLabelText('Master list year') as HTMLSelectElement).value).toBe('2026');
   });
+
+  it('disables generate for a year that has not started yet', async () => {
+    // A year far enough ahead that the test never goes stale; the date boundary itself is
+    // covered in utils/masterListGeneration.unit.test.ts.
+    config.getNewMasterListYears.mockResolvedValue([
+      { effectiveYear: '2999', label: '2999/3000', current: true },
+    ]);
+    api.getMasterList.mockResolvedValue({
+      ...criteria(false),
+      effectiveYear: '2999',
+      resourceEvaluationInd: '',
+    });
+
+    render(<MasterListAdminPage />);
+
+    expect(await screen.findByRole('button', { name: 'Generate master list' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(
+      screen.getByText('The 2999/3000 master list can be generated from January 1, 2999.'),
+    ).toBeTruthy();
+  });
 });

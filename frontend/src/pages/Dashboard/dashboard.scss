@@ -17,9 +17,13 @@
   color: var(--#{vars.$bcgov-prefix}-text-secondary);
 }
 
+// Fixed-width tracks packed from the left. `auto-fit` with `1fr` stretched every column across the
+// row while the tiles inside stayed capped, so a short row (a Master List-only user's two tiles)
+// left each tile stranded at the start of a wide column with a gulf after it. `auto-fill` keeps
+// empty tracks, so nothing stretches; `min(…, 100%)` lets one tile still fit a narrow phone.
 .dashboard__tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 24rem));
   gap: 1.5rem;
 }
 
@@ -28,8 +32,6 @@
   flex-direction: column;
   gap: 0.5rem;
   min-height: 12rem;
-  // Cap the width so a lone tile (e.g. the offline-only dashboard) doesn't stretch full-width.
-  max-width: 24rem;
 }
 
 .dashboard__tile-icon {

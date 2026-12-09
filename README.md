@@ -83,6 +83,6 @@ Leave `VITE_BACKEND_URL` empty in `frontend/.env` so Vite proxies `/api` to the 
 - **Protocol checklists** — biodiversity (SLB/SLR) and Culture Heritage (CHR, offline-capable):
   capture, edit, and submit.
 - **Search & reports** — cross-protocol checklist search plus Jasper/CSV reporting.
-- **Role-aware access** — IDIR sign-in with `FREP_ADMINISTRATOR` / `FREP_EDITOR` / `FREP_CHR_EDITOR` roles.
+- **Role-aware access** — IDIR sign-in with `FREP_ADMINISTRATOR` / `FREP_EDITOR` / `FREP_CHR_EDITOR` / `FREP_MASTER_LIST_ADMIN` roles.
 
 See [docs/architecture.md](./docs/architecture.md) for the full breakdown.

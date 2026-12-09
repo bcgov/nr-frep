@@ -77,7 +77,7 @@ Routes are declared in `src/routes/routePaths.tsx` and selected by auth state in
 | Offline checklists | `/offline` | One list of every device-local (IndexedDB) copy, CHR and SLR |
 | Checklist Search | `/search/checklists` | Cross-protocol checklist search |
 | Reports | `/reports` | Jasper/CSV report generation |
-| Admin | `/admin/master-list` | Generate the master list (role-gated `FREP_ADMINISTRATOR`) |
+| Admin | `/admin/master-list` | Generate the master list (role-gated `FREP_MASTER_LIST_ADMIN`) |
 
 The sidebar is derived from routes flagged as menu entries and filtered by role. An offline route set
 exposes only Dashboard + CHR.
@@ -145,12 +145,14 @@ are per-endpoint `@PreAuthorize`.
 
 | Role | Meaning | Grants |
 |---|---|---|
-| `FREP_ADMINISTRATOR` | Sys-admin | All, incl. `/api/v1/admin/**` and master-list generation |
+| `FREP_ADMINISTRATOR` | Sys-admin | All except the Master List, incl. checklist activation |
+| `FREP_MASTER_LIST_ADMIN` | Master List admin | Master List (`/api/v1/admin/master-list/**`): view, generate, comments, delete; plus read-only Random List and its CSV |
 | `FREP_EDITOR` | Update | Create/edit/delete checklists & sites |
 | `FREP_CHR_EDITOR_DISTRICT_<code>` | District CHR editor | CHR checklists for that district only |
 
-Write endpoints require `CONTENT_EDIT` (`FREP_ADMINISTRATOR` or `FREP_EDITOR`); admin endpoints require
-`ADMIN` (`FREP_ADMINISTRATOR`). The legacy read-only role `FREP_VIEW_ONLY` has been retired.
+Write endpoints require `CONTENT_EDIT` (`FREP_ADMINISTRATOR` or `FREP_EDITOR`); checklist activation requires
+`ADMIN` (`FREP_ADMINISTRATOR`); the Master List endpoints require `MASTER_LIST_ADMIN`
+(`FREP_MASTER_LIST_ADMIN`), which `FREP_ADMINISTRATOR` does not satisfy. The legacy read-only role `FREP_VIEW_ONLY` has been retired.
 
 ### Three things about this integration that fail silently
 

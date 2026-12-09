@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import ca.bc.gov.nrs.frep.controller.v1.ChrChecklistApiController;
+import ca.bc.gov.nrs.frep.controller.v1.MasterListAdminApiController;
 import ca.bc.gov.nrs.frep.controller.v1.AcceptedSiteApiController;
 import ca.bc.gov.nrs.frep.controller.v1.RandomListApiController;
 import ca.bc.gov.nrs.frep.controller.v1.SearchApiController;
@@ -11,6 +12,7 @@ import ca.bc.gov.nrs.frep.controller.v1.ReportApiController;
 import ca.bc.gov.nrs.frep.controller.v1.ProtocolChecklistApiController;
 import ca.bc.gov.nrs.frep.controller.v1.SiteDetailApiController;
 import ca.bc.gov.nrs.frep.endpoint.v1.ChrChecklistApiEndpoint;
+import ca.bc.gov.nrs.frep.endpoint.v1.MasterListAdminApiEndpoint;
 import ca.bc.gov.nrs.frep.endpoint.v1.ProtocolChecklistApiEndpoint;
 import ca.bc.gov.nrs.frep.endpoint.v1.AcceptedSiteApiEndpoint;
 import ca.bc.gov.nrs.frep.endpoint.v1.RandomListApiEndpoint;
@@ -19,6 +21,7 @@ import ca.bc.gov.nrs.frep.endpoint.v1.ReportApiEndpoint;
 import ca.bc.gov.nrs.frep.endpoint.v1.SiteDetailApiEndpoint;
 import ca.bc.gov.nrs.frep.service.v1.ChrChecklistPersistenceService;
 import ca.bc.gov.nrs.frep.service.v1.chr.ChrChecklistService;
+import ca.bc.gov.nrs.frep.service.v1.frep.MasterListAdminService;
 import ca.bc.gov.nrs.frep.service.v1.frep.ProtocolChecklistService;
 import ca.bc.gov.nrs.frep.service.v1.frep.SiteDetailService;
 import ca.bc.gov.nrs.frep.service.v1.report.CSVReportService;
@@ -30,6 +33,7 @@ import ca.bc.gov.nrs.frep.service.v1.frep.SearchService;
 import ca.bc.gov.nrs.frep.service.v1.report.ReportService;
 import ca.bc.gov.nrs.frep.struct.v1.report.ReportRequest;
 import ca.bc.gov.nrs.frep.struct.v1.frep.CheckList;
+import ca.bc.gov.nrs.frep.struct.v1.frep.GenerateMasterListRequest;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -137,6 +141,11 @@ class ApiAuthorizationSecurityTest {
     }
 
     @Bean
+    MasterListAdminApiController masterListAdminApiController() {
+      return new MasterListAdminApiController(Mockito.mock(MasterListAdminService.class));
+    }
+
+    @Bean
     RandomListApiController randomListApiController() {
       return new RandomListApiController(Mockito.mock(RandomListService.class));
     }
@@ -187,6 +196,9 @@ class ApiAuthorizationSecurityTest {
 
   @Autowired
   private RandomListApiEndpoint randomListApi;
+
+  @Autowired
+  private MasterListAdminApiEndpoint masterListAdminApi;
 
   @Autowired
   private SearchApiEndpoint searchApi;
@@ -380,6 +392,66 @@ class ApiAuthorizationSecurityTest {
   @WithMockUser(authorities = "FREP_ADMINISTRATOR")
   void adminMayActivateChecklist() {
     assertDoesNotThrow(() -> chrChecklistApi.activateChecklist(1L));
+  }
+
+  // ── MASTER_LIST_ADMIN (FREP700 Master List: view, generate, comments, delete) ──
+  // FREP_MASTER_LIST_ADMIN is the only role admitted. FREP_ADMINISTRATOR used to be and no longer
+  // is, so the administrator is asserted denied on every operation, not just one.
+
+  @Test
+  @WithMockUser(authorities = "FREP_MASTER_LIST_ADMIN")
+  void masterListAdminMayUseEveryMasterListOperation() {
+    assertDoesNotThrow(() -> masterListAdminApi.getMasterListCriteria("2027"));
+    assertDoesNotThrow(() -> masterListAdminApi.generateMasterList(masterListRequest()));
+    assertDoesNotThrow(() -> masterListAdminApi.saveComments(masterListRequest()));
+    assertDoesNotThrow(() -> masterListAdminApi.deleteMasterList("2027"));
+  }
+
+  @Test
+  @WithMockUser(authorities = "FREP_ADMINISTRATOR")
+  void administratorIsForbiddenFromEveryMasterListOperation() {
+    assertMasterListForbidden();
+  }
+
+  @Test
+  @WithMockUser(authorities = {"FREP_EDITOR", "FREP_CHR_EDITOR_DISTRICT-DCK"})
+  void editorsAreForbiddenFromEveryMasterListOperation() {
+    assertMasterListForbidden();
+  }
+
+  @Test
+  @WithMockUser(authorities = "FREP_MASTER_LIST_ADMIN")
+  void masterListAdminMayReadAndExportTheRandomList() {
+    // The list they generate: read-only access to it, CSV export included.
+    assertDoesNotThrow(() -> randomListApi.getRandomList("2026", null));
+    assertDoesNotThrow(() -> reportApi.exportRandomListCsv("2026", null));
+  }
+
+  @Test
+  @WithMockUser(authorities = "FREP_MASTER_LIST_ADMIN")
+  void masterListAdminGetsNothingElse() {
+    // Beyond the Master List and the Random List, the role opens nothing: no site screens, no
+    // checklist search, no checklist activation.
+    assertThrows(AccessDeniedException.class, () -> siteDetailApi.getSiteDetail("1"));
+    assertThrows(
+        AccessDeniedException.class, () -> acceptedSiteApi.getAcceptedSites("2026", "1", null));
+    assertThrows(
+        AccessDeniedException.class, () -> chrChecklistApi.activateChecklist(1L));
+  }
+
+  /** A minimal request: the controller reads the year off it once the gate has let the call in. */
+  private static GenerateMasterListRequest masterListRequest() {
+    return new GenerateMasterListRequest("2027", null, null, null, null, null);
+  }
+
+  private void assertMasterListForbidden() {
+    assertThrows(
+        AccessDeniedException.class, () -> masterListAdminApi.getMasterListCriteria("2027"));
+    assertThrows(
+        AccessDeniedException.class, () -> masterListAdminApi.generateMasterList(masterListRequest()));
+    assertThrows(AccessDeniedException.class, () -> masterListAdminApi.saveComments(masterListRequest()));
+    assertThrows(
+        AccessDeniedException.class, () -> masterListAdminApi.deleteMasterList("2027"));
   }
 
   // ── Jasper template reports (unrestricted) ───────────────────────────

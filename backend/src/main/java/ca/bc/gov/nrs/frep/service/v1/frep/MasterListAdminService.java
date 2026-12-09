@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,13 @@ public class MasterListAdminService {
   private static final int MAX_SITES_PER_DISTRICT = 500;
   private static final int MAX_COMMENTS_LENGTH = 4000;
 
+  /**
+   * Business rule: a master list year can't be generated before that year starts, in BC time — the
+   * 2027/2028 list (effective year 2027) opens on 2027-01-01. Pinned to Pacific rather than the JVM
+   * default so a mis-set TZ (or a developer's machine) can't open it early or late.
+   */
+  static final ZoneId GENERATION_ZONE = ZoneId.of("America/Vancouver");
+
   private final MasterListRepository masterListRepository;
   private final LoggedUserHelper loggedUserHelper;
 
@@ -68,6 +76,7 @@ public class MasterListAdminService {
   public MasterListAdminResponse generateMasterList(GenerateMasterListRequest request) {
     validateGenerateRequest(request);
     String effectiveYear = request.effectiveYear().trim();
+    validateGenerationWindow(effectiveYear, LocalDate.now(GENERATION_ZONE));
 
     // Generation rewrites a whole year's random list and is the admin action most likely to prompt
     // a "what happened to my list?" question. Log the parameters going in and the elapsed time
@@ -159,6 +168,24 @@ public class MasterListAdminService {
 
     validateComments(request.comments(), errors);
     throwIfInvalid(errors);
+  }
+
+  /**
+   * Refuse to generate a year's list before January 1 of that year (Pacific). The frontend disables
+   * the button too; this is the backstop for a stale page or a direct API call.
+   */
+  static void validateGenerationWindow(String effectiveYear, LocalDate today) {
+    int year;
+    try {
+      year = Integer.parseInt(effectiveYear.trim());
+    } catch (NumberFormatException ex) {
+      throwIfInvalid(List.of("Master list year '" + effectiveYear + "' is not a valid year."));
+      return;
+    }
+    if (today.isBefore(LocalDate.of(year, 1, 1))) {
+      throwIfInvalid(List.of("The " + year + "/" + (year + 1)
+          + " master list can't be generated until January 1, " + year + "."));
+    }
   }
 
   private static LocalDate parseHarvestDate(String value, String label, List<String> errors) {

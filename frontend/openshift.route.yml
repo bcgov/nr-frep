@@ -3,7 +3,7 @@
 #
 # Split out of openshift.deploy.yml so it can be applied PER ENVIRONMENT: TEST
 # and PR previews need it (they have no custom hostname), but PROD serves ONLY
-# the vanity Route (managed by cert-keeper in scheduled.yml) — no default
+# the vanity Route (managed by cert-keeper in cert-keeper.yml) — no default
 # route there, so frep.nrs.gov.bc.ca is the single public URL in production.
 #
 # OpenShift v1 templates can't render an object conditionally (`oc process`

@@ -1,0 +1,56 @@
+name: Cert Keeper
+
+# Keeps the PROD vanity host's SSL/TLS certificate valid (bcgov/actions-openshift#158).
+# Does nothing unless the prod environment variable VANITY_HOST is set.
+# Pre-supplied mode (VANITY_TLS_* secrets + dry_run) until Let's Encrypt cutover.
+
+on:
+  schedule:
+    # Daily 07:23 PT (14:23 UTC).
+    - cron: "23 14 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Get a new certificate even if the current one is not due
+        type: boolean
+        default: false
+
+concurrency:
+  group: cert-keeper
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  cert-keeper:
+    name: Cert Keeper (${{ vars.VANITY_HOST }})
+    if: vars.VANITY_HOST != ''
+    environment: prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Keep the certificate valid
+        uses: bcgov/actions-openshift/cert-keeper@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
+        with:
+          hostname: ${{ vars.VANITY_HOST }}
+          route_name: nr-frep-frontend-prod-vanity
+          target_service: nr-frep-frontend-prod
+          force: ${{ inputs.force }}
+          tls_certificate: ${{ secrets.VANITY_TLS_CERTIFICATE }}
+          tls_private_key: ${{ secrets.VANITY_TLS_KEY }}
+          tls_ca_certificate: ${{ secrets.VANITY_TLS_CA_CERTIFICATE }}
+          dry_run: true
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+
+      - name: Notify on failure
+        if: failure()
+        uses: bcgov/actions/workflow-notifier@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
+        with:
+          title: "Cert Keeper failed"
+          notify_author: "true"
+          notify_codeowners: "never"

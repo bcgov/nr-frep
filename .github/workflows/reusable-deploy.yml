@@ -278,7 +278,7 @@ jobs:
 
       # Default cluster-domain Route (nr-frep-<slot>.apps.gold...). Applied on
       # every environment EXCEPT prod — PROD is served ONLY by its vanity Route
-      # (managed by cert-keeper in scheduled.yml), so it gets no default route
+      # (managed by cert-keeper in cert-keeper.yml), so it gets no default route
       # and has a single public URL. TEST and PR previews have no custom
       # hostname and need this. Its own template because `oc process` can't
       # skip an object per environment.

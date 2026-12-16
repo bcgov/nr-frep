@@ -1,9 +1,7 @@
 name: Cert Keeper
 
-# Manages the PROD vanity Route (frep.nrs.gov.bc.ca) via bcgov/actions-openshift/cert-keeper.
-# Currently configured in pre-supplied mode for the SwissSign certificate stored in
-# VANITY_TLS_* GitHub secrets (run via workflow_dispatch). To switch to automatic
-# Let's Encrypt renewals later, remove tls_* and dry_run and add a daily schedule.
+# Manages the PROD vanity Route (frep.nrs.gov.bc.ca) via bcgov/actions-openshift/cert-keeper
+# using the SwissSign certificate stored in VANITY_TLS_* GitHub secrets (workflow_dispatch).
 
 on:
   workflow_dispatch:
@@ -25,7 +23,7 @@ permissions: {}
 
 jobs:
   cert-keeper:
-    name: Cert Keeper (${{ vars.VANITY_HOST }})
+    name: Cert Keeper (dry_run=${{ inputs.dry_run }})
     environment: prod
     runs-on: ubuntu-24.04
     timeout-minutes: 30

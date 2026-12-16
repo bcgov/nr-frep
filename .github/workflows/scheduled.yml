@@ -88,25 +88,3 @@ jobs:
         uses: bcgov/actions/scan-url@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
         with:
           url: https://${{ github.event.repository.name }}-test.apps.gold.devops.gov.bc.ca
-
-  cert-keeper:
-    name: PROD Vanity Cert
-    environment: prod
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Keep PROD vanity Route certificate
-        uses: bcgov/actions-openshift/cert-keeper@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
-        with:
-          hostname: ${{ vars.VANITY_HOST }}
-          route_name: nr-frep-frontend-prod-vanity
-          target_service: nr-frep-frontend-prod
-          tls_certificate: ${{ secrets.VANITY_TLS_CERTIFICATE }}
-          tls_private_key: ${{ secrets.VANITY_TLS_KEY }}
-          tls_ca_certificate: ${{ secrets.VANITY_TLS_CA_CERTIFICATE }}
-          dry_run: true
-          oc_namespace: ${{ secrets.OC_NAMESPACE }}
-          oc_server: ${{ vars.OC_SERVER }}
-          oc_token: ${{ secrets.OC_TOKEN }}

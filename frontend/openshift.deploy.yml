@@ -16,8 +16,9 @@ parameters:
     description: PR number, 'test', or 'prod'
     required: true
   # NOTE: SLOT and DOMAIN used to live here, but they only ever fed the Route
-  # hostname. The Route moved to openshift.route.yml / openshift.vanity-route.yml,
-  # so both parameters moved with it — don't re-add them here.
+  # hostname. The non-PROD Route moved to openshift.route.yml (and PROD's vanity
+  # Route is managed by cert-keeper in scheduled.yml), so both parameters moved
+  # with it — don't re-add them here.
   - name: IMAGE_TAG
     description: Container image tag (PR number, 'test', or 'prod')
     value: latest
@@ -231,13 +232,13 @@ objects:
           targetPort: 3000
 
   # ── Route ─────────────────────────────────────────────────
-  # Deliberately NOT here. The frontend Route lives in its own template so it
+  # Deliberately NOT here. The frontend Route lives outside this template so it
   # can be applied per environment: openshift.route.yml (default cluster
-  # hostname) for TEST and PR previews, openshift.vanity-route.yml
-  # (frep.nrs.gov.bc.ca) for PROD only. `oc process` emits every object in a
-  # template, so a Route defined here would be created in every environment —
-  # which is exactly what we need to avoid to keep PROD on a single URL.
-  # See the two route templates and the deploy steps in reusable-deploy.yml.
+  # hostname) for TEST and PR previews, and cert-keeper in scheduled.yml for
+  # PROD's vanity Route (frep.nrs.gov.bc.ca). `oc process` emits every object
+  # in a template, so a Route defined here would be created in every
+  # environment — which is exactly what we need to avoid to keep PROD on a
+  # single URL. See openshift.route.yml and reusable-deploy.yml.
 
   # ── NetworkPolicy: ingress from OpenShift router ───────────
   - apiVersion: networking.k8s.io/v1
